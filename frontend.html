@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Educational Blockchain Node UI</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#9aa4b2;--accent:#7dd3fc}
+    body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial; background:linear-gradient(180deg,#071028 0%, #071b2a 100%); color:#e6eef6; margin:0; padding:24px}
+    .container{max-width:1100px;margin:0 auto}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    h1{font-size:20px;margin:0}
+    .row{display:flex;gap:16px;margin-top:16px}
+    .col{background:var(--card);border-radius:12px;padding:14px;flex:1;min-width:250px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+    input, select, button, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{cursor:pointer;background:linear-gradient(90deg,var(--accent),#60a5fa);border:none;padding:10px 12px;font-weight:600}
+    .small{font-size:13px;color:var(--muted)}
+    pre{background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;overflow:auto;max-height:380px}
+    .flex{display:flex;gap:8px}
+    .chip{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-size:12px}
+    .block{border-left:4px solid rgba(125,211,252,0.12);padding:8px;margin-bottom:8px;border-radius:6px}
+    .meta{font-size:12px;color:var(--muted)}
+    .controls{display:flex;gap:8px;align-items:center}
+    footer{margin-top:24px;text-align:center;color:var(--muted);font-size:13px}
+    @media (max-width:900px){.row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Blockchain Node UI</h1>
+        <div class="small">Interact with node APIs: /tx, /mine, /chain, /peers, /add_peer, /switch_consensus, /status</div>
+      </div>
+      <div class="controls">
+        <input id="baseUrl" placeholder="Node base URL (e.g. http://localhost:5001)" style="width:320px" />
+        <button id="btnSaveBase">Set</button>
+      </div>
+    </header>
+
+    <div class="row">
+      <div class="col" style="flex:2">
+        <h3>Chain</h3>
+        <div class="flex" style="margin-bottom:8px">
+          <button id="btnRefreshChain">Refresh Chain</button>
+          <button id="btnRefreshStatus">Node Status</button>
+          <button id="btnRefreshPeers">Refresh Peers</button>
+          <button id="btnFetchPending">Refresh Pending TXs</button>
+        </div>
+        <div id="chainInfo" class="small" style="margin-bottom:8px"></div>
+        <div id="chainList"><pre id="chainPre">No data yet</pre></div>
+      </div>
+
+      <div class="col">
+        <h3>Submit Transaction</h3>
+        <label>From</label>
+        <input id="txFrom" placeholder="alice" />
+        <label>To</label>
+        <input id="txTo" placeholder="bob" />
+        <label>Amount</label>
+        <input id="txAmount" placeholder="1" type="number" />
+        <div style="margin-top:8px" class="flex">
+          <button id="btnSendTx">Send TX</button>
+          <button id="btnGetBalance">Get Balance</button>
+        </div>
+        <div id="txResult" class="small" style="margin-top:8px"></div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+
+        <h3>Mining</h3>
+        <label>Max TXs</label>
+        <input id="mineMax" type="number" value="2" />
+        <div style="margin-top:8px" class="flex">
+          <button id="btnMine">Mine / Produce Block</button>
+        </div>
+        <div id="mineResult" class="small" style="margin-top:8px"></div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+
+        <h3>Consensus</h3>
+        <label>Type</label>
+        <select id="consensusType">
+          <option value="pow">PoW</option>
+          <option value="pos">PoS</option>
+          <option value="dpos">DPoS</option>
+          <option value="raft">Raft</option>
+          <option value="hotstuff">HotStuff</option>
+        </select>
+        <label>Params (JSON) - e.g. {"miner":"alice"} or {"delegates":["alice","bob"]}</label>
+        <textarea id="consensusParams" rows="3" placeholder='{"miner":"alice"}'></textarea>
+        <div style="margin-top:8px" class="flex">
+          <button id="btnSwitchConsensus">Switch Consensus</button>
+        </div>
+        <div id="consensusResult" class="small" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <div class="col">
+        <h3>Peers</h3>
+        <label>New Peer URL</label>
+        <input id="peerUrl" placeholder="http://localhost:5002" />
+        <div style="margin-top:8px" class="flex">
+          <button id="btnAddPeer">Add Peer</button>
+        </div>
+        <div id="peersList" style="margin-top:8px"></div>
+      </div>
+
+      <div class="col">
+        <h3>Pending TXs & Status</h3>
+        <div id="pendingList"><pre id="pendingPre">No pending txs</pre></div>
+        <div style="margin-top:8px" class="small" id="statusBox"></div>
+      </div>
+    </div>
+
+    <footer>Tip: set the base URL then click the buttons. This is a minimal UI for educational/demo use.</footer>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cfg = { base: localStorage.getItem('nodeBase') || 'http://localhost:5001' };
+  $('baseUrl').value = cfg.base;
+
+  const setBase = () => { cfg.base = $('baseUrl').value.trim() || cfg.base; localStorage.setItem('nodeBase', cfg.base); alert('Base URL set to ' + cfg.base); };
+  $('btnSaveBase').onclick = setBase;
+
+  async function fetchJSON(path, opts) {
+    const url = cfg.base.replace(/\/$/, '') + path;
+    try {
+      const r = await fetch(url, opts);
+      const t = await r.text();
+      try { return { ok: r.ok, status: r.status, json: JSON.parse(t) } } catch(e) { return { ok: r.ok, status: r.status, text: t } }
+    } catch (e) { return { ok:false, error: e.message } }
+  }
+
+  async function refreshChain(){
+    const res = await fetchJSON('/chain');
+    if(!res.ok){ $('chainPre').textContent = 'Error: ' + (res.error || res.text || res.status); return }
+    const data = res.json;
+    $('chainInfo').textContent = `Height: ${data.info.height} · Consensus: ${data.info.consensus} · Validators: ${data.info.validators.join(', ')}`;
+    const pretty = data.blocks.map(b=>`#${b.index} ${b.hash}\n  prev=${b.prev_hash}\n  validator=${b.validator}\n  txs=${JSON.stringify(b.txs)}\n`).join('\n');
+    $('chainPre').textContent = pretty || 'empty';
+  }
+
+  async function refreshPeers(){
+    const res = await fetchJSON('/peers');
+    if(!res.ok){ $('peersList').textContent = 'Error: ' + (res.error || res.text || res.status); return }
+    const ps = res.json.peers || [];
+    $('peersList').innerHTML = ps.map(p=>`<div class="chip">${p}</div>`).join(' ');
+  }
+
+  async function refreshPending(){
+    const res = await fetchJSON('/chain');
+    if(!res.ok){ $('pendingPre').textContent = 'Error'; return }
+    const pending = res.json.pending || [];
+    $('pendingPre').textContent = pending.length ? JSON.stringify(pending, null, 2) : 'No pending txs';
+  }
+
+  async function refreshStatus(){
+    const res = await fetchJSON('/status');
+    if(!res.ok){ $('statusBox').textContent = 'Error: ' + (res.error || res.text || res.status); return }
+    $('statusBox').textContent = JSON.stringify(res.json, null, 2);
+  }
+
+  $('btnRefreshChain').onclick = refreshChain;
+  $('btnRefreshPeers').onclick = refreshPeers;
+  $('btnFetchPending').onclick = refreshPending;
+  $('btnRefreshStatus').onclick = refreshStatus;
+
+  $('btnSendTx').onclick = async () => {
+    const body = { from: $('txFrom').value, to: $('txTo').value, amount: Number($('txAmount').value || 0) };
+    const res = await fetchJSON('/tx', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if(!res.ok) $('txResult').textContent = 'Error: ' + (res.error || res.text || res.status); else { $('txResult').textContent = 'Submitted: ' + JSON.stringify(res.json); refreshPending(); }
+  };
+
+  $('btnGetBalance').onclick = async () => {
+    const who = $('txFrom').value || prompt('Which account?');
+    if(!who) return;
+    const res = await fetchJSON('/chain');
+    if(!res.ok){ alert('failed to fetch chain'); return }
+    const blocks = res.json.blocks || [];
+    let bal = 0; const pending = res.json.pending || [];
+    for(const b of blocks){ for(const t of b.txs){ if(t.from===who) bal-=t.amount; if(t.to===who) bal+=t.amount }}
+    for(const t of pending){ if(t.from===who) bal-=t.amount; if(t.to===who) bal+=t.amount }
+    alert(who+ ' balance: ' + bal);
+  };
+
+  $('btnMine').onclick = async () => {
+    const max_txs = Number($('mineMax').value) || 2;
+    const res = await fetchJSON('/mine?max_txs=' + max_txs, { method:'POST' });
+    if(!res.ok){ $('mineResult').textContent = 'Error: '+(res.error || res.text || res.status); } else { $('mineResult').textContent = 'Mined block: '+JSON.stringify(res.json.block); refreshChain(); refreshPending(); }
+  };
+
+  $('btnAddPeer').onclick = async () => {
+    const p = $('peerUrl').value.trim(); if(!p) return alert('peer required');
+    const res = await fetchJSON('/add_peer', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ peer: p }) });
+    if(!res.ok) $('peersList').textContent = 'Error: '+(res.error || res.text || res.status); else refreshPeers();
+  };
+
+  $('btnSwitchConsensus').onclick = async () => {
+    const type = $('consensusType').value;
+    let params = {};
+    try{ params = JSON.parse($('consensusParams').value || '{}'); }catch(e){ return alert('params must be valid JSON') }
+    params.type = type;
+    const res = await fetchJSON('/switch_consensus', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(params) });
+    if(!res.ok) $('consensusResult').textContent = 'Error: '+(res.error || res.text || res.status); else { $('consensusResult').textContent = 'Switched -> '+JSON.stringify(res.json); refreshStatus(); }
+  };
+
+  // initial load
+  refreshChain(); refreshPeers(); refreshPending(); refreshStatus();
+})();
+</script>
+</body>
+</html>
